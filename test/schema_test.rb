@@ -65,12 +65,13 @@ class SchemaTest < Minitest::Test
   end
 
   def test_regenerated_artifact_matches_builder
-    schema_path = File.expand_path("../docs/ask-session-protocol.schema.json", __dir__)
-    FileUtils.mkdir_p(File.dirname(schema_path))
-    File.write(schema_path, JSON.pretty_generate(@schema) + "\n")
+    require "tmpdir"
 
-    assert_equal JSON.parse(File.read(schema_path)), @schema
-  ensure
-    FileUtils.rm_f(schema_path)
+    Dir.mktmpdir("ask-session-protocol-schema") do |dir|
+      schema_path = File.join(dir, "ask-session-protocol.schema.json")
+      File.write(schema_path, JSON.pretty_generate(@schema) + "\n")
+
+      assert_equal JSON.parse(File.read(schema_path)), @schema
+    end
   end
 end
