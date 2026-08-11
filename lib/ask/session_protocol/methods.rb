@@ -39,7 +39,8 @@ module Ask
         session_already_exists: -32005,
         interaction_not_found: -32006,
         plan_not_found: -32007,
-        workspace_error: -32008
+        workspace_error: -32008,
+        not_implemented: -32009
       }.freeze
 
       # Client → host methods with their params and result shapes. Each
