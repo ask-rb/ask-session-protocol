@@ -1,0 +1,1428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ask Session Protocol",
+  "description": "Canonical wire contract for ask agent sessions: event vocabulary, interactions, and the RPC method surface. See the ask-session-protocol gem for the authoritative registry.",
+  "protocolVersion": "1.0",
+  "$defs": {
+    "event": {
+      "session.created": {
+        "type": "object",
+        "description": "A session was created and is ready to receive prompts.",
+        "properties": {
+          "type": {
+            "const": "session.created"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "description": "The session identifier.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "session.ended": {
+        "type": "object",
+        "description": "The session was closed and its resources released.",
+        "properties": {
+          "type": {
+            "const": "session.ended"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "description": "The session identifier.",
+                "type": "string"
+              },
+              "reason": {
+                "description": "Why the session ended: closed, aborted, error, ...",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "turn.started": {
+        "type": "object",
+        "description": "A turn (prompt → response → tool loop) began.",
+        "properties": {
+          "type": {
+            "const": "turn.started"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "turnId": {
+                "description": "Identifies the turn; correlates all of its events.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "turnId"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "turn.completed": {
+        "type": "object",
+        "description": "A turn finished successfully. The accumulated response text is in `response`.",
+        "properties": {
+          "type": {
+            "const": "turn.completed"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "turnId": {
+                "description": "The turn identifier.",
+                "type": "string"
+              },
+              "response": {
+                "description": "Final assistant text for the turn.",
+                "type": "string"
+              },
+              "inputTokens": {
+                "description": "LLM input tokens used in the turn.",
+                "type": "integer"
+              },
+              "outputTokens": {
+                "description": "LLM output tokens used in the turn.",
+                "type": "integer"
+              },
+              "cost": {
+                "description": "Estimated cost of the turn in USD.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "turnId"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "turn.failed": {
+        "type": "object",
+        "description": "A turn failed; the session remains usable.",
+        "properties": {
+          "type": {
+            "const": "turn.failed"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "turnId": {
+                "description": "The turn identifier.",
+                "type": "string"
+              },
+              "error": {
+                "description": "Human-readable failure reason.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "turnId",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "turn.aborted": {
+        "type": "object",
+        "description": "A turn was aborted by the user (session/abort) or the host.",
+        "properties": {
+          "type": {
+            "const": "turn.aborted"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "turnId": {
+                "description": "The turn identifier.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "turnId"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "model.streaming": {
+        "type": "object",
+        "description": "A delta of the assistant's response text.",
+        "properties": {
+          "type": {
+            "const": "model.streaming"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "delta": {
+                "description": "The next chunk of text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "delta"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "model.thinking": {
+        "type": "object",
+        "description": "A delta of the model's reasoning/thinking text (rendered collapsibly).",
+        "properties": {
+          "type": {
+            "const": "model.thinking"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "delta": {
+                "description": "The next chunk of thinking text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "delta"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "tool.use": {
+        "type": "object",
+        "description": "The model requested a tool call; execution is about to start.",
+        "properties": {
+          "type": {
+            "const": "tool.use"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Tool call identifier; correlates use/delta/result.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Tool name, e.g. bash, write.",
+                "type": "string"
+              },
+              "args": {
+                "description": "Tool arguments (object or pre-serialized string)."
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "tool.delta": {
+        "type": "object",
+        "description": "A partial result while a tool is executing.",
+        "properties": {
+          "type": {
+            "const": "tool.delta"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Tool call identifier.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Tool name.",
+                "type": "string"
+              },
+              "partial": {
+                "description": "The next chunk of tool output.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "partial"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "tool.result": {
+        "type": "object",
+        "description": "A tool finished executing.",
+        "properties": {
+          "type": {
+            "const": "tool.result"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Tool call identifier.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Tool name.",
+                "type": "string"
+              },
+              "output": {
+                "description": "Tool output (string or structured value)."
+              },
+              "isError": {
+                "description": "True when the tool failed.",
+                "type": "boolean"
+              },
+              "durationMs": {
+                "description": "Execution duration in milliseconds.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "approval.required": {
+        "type": "object",
+        "description": "A tool is queued for human approval. Resolve via interaction/approve or interaction/reject.",
+        "properties": {
+          "type": {
+            "const": "approval.required"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Interaction id; used to resolve this request.",
+                "type": "string"
+              },
+              "toolName": {
+                "description": "The tool waiting for approval.",
+                "type": "string"
+              },
+              "args": {
+                "description": "Tool arguments under review."
+              },
+              "message": {
+                "description": "Reason the approval was requested.",
+                "type": "string"
+              },
+              "autoApprovable": {
+                "description": "True when a configured rule may auto-approve.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "toolName"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false,
+        "x-interaction": true
+      },
+      "approval.updated": {
+        "type": "object",
+        "description": "A pending approval was resolved.",
+        "properties": {
+          "type": {
+            "const": "approval.updated"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The interaction id from approval.required.",
+                "type": "string"
+              },
+              "status": {
+                "description": "How it was resolved.",
+                "enum": [
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "plan.proposed": {
+        "type": "object",
+        "description": "The agent proposed a plan (plan mode). Resolve via plan/approve or plan/reject.",
+        "properties": {
+          "type": {
+            "const": "plan.proposed"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Interaction id; used to resolve this proposal.",
+                "type": "string"
+              },
+              "plan": {
+                "description": "The proposed plan text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "plan"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false,
+        "x-interaction": true
+      },
+      "plan.approved": {
+        "type": "object",
+        "description": "A proposed plan was approved and the agent may proceed.",
+        "properties": {
+          "type": {
+            "const": "plan.approved"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The interaction id from plan.proposed, when known.",
+                "type": "string"
+              },
+              "plan": {
+                "description": "The approved plan text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "plan"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "plan.rejected": {
+        "type": "object",
+        "description": "A proposed plan was rejected; the agent stays in plan mode.",
+        "properties": {
+          "type": {
+            "const": "plan.rejected"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The interaction id from plan.proposed, when known.",
+                "type": "string"
+              },
+              "plan": {
+                "description": "The rejected plan text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "plan"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "todos.updated": {
+        "type": "object",
+        "description": "The session's todo list changed. Payload carries the full list.",
+        "properties": {
+          "type": {
+            "const": "todos.updated"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "todos": {
+                "description": "Full todo list: [{id, title, status}].",
+                "type": "array"
+              }
+            },
+            "required": [
+              "todos"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "file.changed": {
+        "type": "object",
+        "description": "A file in the workspace changed (create/modify/delete).",
+        "properties": {
+          "type": {
+            "const": "file.changed"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "description": "Workspace-relative file path.",
+                "type": "string"
+              },
+              "type": {
+                "description": "Kind of change.",
+                "enum": [
+                  "created",
+                  "modified",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "patch": {
+                "description": "Unified diff text for created/modified files.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "type"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "error": {
+        "type": "object",
+        "description": "A non-fatal error was emitted outside a turn (recoverable when flagged).",
+        "properties": {
+          "type": {
+            "const": "error"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "description": "Error message.",
+                "type": "string"
+              },
+              "recoverable": {
+                "description": "True when the host can continue.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "seq",
+          "payload"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "interaction": {
+      "approval": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "approval"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "responded",
+              "expired"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "toolName": {
+                "type": "string"
+              },
+              "args": {},
+              "message": {
+                "type": "string"
+              },
+              "autoApprovable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "toolName"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "plan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "plan"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "responded",
+              "expired"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "plan"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "user_input": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "const": "user_input"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "responded",
+              "expired"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "prompt": {
+                "description": "What the agent is asking the human.",
+                "type": "string"
+              },
+              "options": {
+                "description": "Suggested answers, when the host offers any.",
+                "type": "array"
+              }
+            },
+            "required": [
+              "prompt"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "payload"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "method": {
+      "ping": {
+        "type": "object",
+        "description": "Liveness check.",
+        "properties": {
+          "method": {
+            "const": "ping"
+          },
+          "params": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "initialize": {
+        "type": "object",
+        "description": "Handshake: negotiate protocol version and exchange capabilities.",
+        "properties": {
+          "method": {
+            "const": "initialize"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "client": {
+                "description": "{name, version} of the client.",
+                "type": "object"
+              },
+              "capabilities": {
+                "description": "Client capabilities (informational).",
+                "type": "array"
+              }
+            }
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/create": {
+        "type": "object",
+        "description": "Create a session in a workspace.",
+        "properties": {
+          "method": {
+            "const": "session/create"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "workspace": {
+                "description": "{workspacePath} of the project.",
+                "type": "object"
+              },
+              "mode": {
+                "description": "Permission mode, e.g. on_request, full_access.",
+                "type": "string"
+              },
+              "model": {
+                "description": "Model identifier.",
+                "type": "string"
+              },
+              "tools": {
+                "description": "Tool names to enable.",
+                "type": "array"
+              },
+              "systemPrompt": {
+                "description": "System prompt override.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/list": {
+        "type": "object",
+        "description": "List sessions, most recent first.",
+        "properties": {
+          "method": {
+            "const": "session/list"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "description": "Max sessions (default 20).",
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/resume": {
+        "type": "object",
+        "description": "Resume/attach to an existing session.",
+        "properties": {
+          "method": {
+            "const": "session/resume"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/subscribe": {
+        "type": "object",
+        "description": "Subscribe to a session's event stream with replay support.",
+        "properties": {
+          "method": {
+            "const": "session/subscribe"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "deliveryKind": {
+                "description": "Default: replay.",
+                "enum": [
+                  "live",
+                  "replay",
+                  "web-remote-replayable"
+                ],
+                "type": "string"
+              },
+              "afterSeq": {
+                "description": "Replay events after this seq.",
+                "type": "integer"
+              },
+              "includeSnapshot": {
+                "description": "Include a state snapshot in the result.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/events": {
+        "type": "object",
+        "description": "Poll events after a seq (for clients without a subscription).",
+        "properties": {
+          "method": {
+            "const": "session/events"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "afterSeq": {
+                "description": "Default 0.",
+                "type": "integer"
+              },
+              "limit": {
+                "description": "Max events to return.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/send": {
+        "type": "object",
+        "description": "Inject a message mid-run (barge-in) or prompt an idle session.",
+        "properties": {
+          "method": {
+            "const": "session/send"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "content": {
+                "description": "The message text.",
+                "type": "string"
+              },
+              "expectedTurnId": {
+                "description": "Staleness guard: only steer this turn.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId",
+              "content"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/abort": {
+        "type": "object",
+        "description": "Abort the running turn.",
+        "properties": {
+          "method": {
+            "const": "session/abort"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/close": {
+        "type": "object",
+        "description": "Close the session and release its resources.",
+        "properties": {
+          "method": {
+            "const": "session/close"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/artifacts": {
+        "type": "object",
+        "description": "List the session's tool artifacts.",
+        "properties": {
+          "method": {
+            "const": "session/artifacts"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "session/artifact/get": {
+        "type": "object",
+        "description": "Fetch one artifact's content.",
+        "properties": {
+          "method": {
+            "const": "session/artifact/get"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "artifactId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId",
+              "artifactId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/list": {
+        "type": "object",
+        "description": "List pending interactions for a session.",
+        "properties": {
+          "method": {
+            "const": "interaction/list"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/approve": {
+        "type": "object",
+        "description": "Approve a pending interaction by id (approval.required).",
+        "properties": {
+          "method": {
+            "const": "interaction/approve"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "interactionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId",
+              "interactionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/reject": {
+        "type": "object",
+        "description": "Reject a pending interaction by id (approval.required).",
+        "properties": {
+          "method": {
+            "const": "interaction/reject"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "interactionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId",
+              "interactionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/approve-all": {
+        "type": "object",
+        "description": "Approve every pending approval interaction.",
+        "properties": {
+          "method": {
+            "const": "interaction/approve-all"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/reject-all": {
+        "type": "object",
+        "description": "Reject every pending approval interaction.",
+        "properties": {
+          "method": {
+            "const": "interaction/reject-all"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "interaction/respond": {
+        "type": "object",
+        "description": "Answer a user_input interaction by id (elicitation).",
+        "properties": {
+          "method": {
+            "const": "interaction/respond"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              },
+              "interactionId": {
+                "type": "string"
+              },
+              "response": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId",
+              "interactionId",
+              "response"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "plan/approve": {
+        "type": "object",
+        "description": "Approve the pending plan proposal (plan.proposed).",
+        "properties": {
+          "method": {
+            "const": "plan/approve"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "plan/reject": {
+        "type": "object",
+        "description": "Reject the pending plan proposal; the agent stays in plan mode.",
+        "properties": {
+          "method": {
+            "const": "plan/reject"
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sessionId"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      },
+      "workspace/readState": {
+        "type": "object",
+        "description": "Read the host's workspace state (path, git, mode).",
+        "properties": {
+          "method": {
+            "const": "workspace/readState"
+          },
+          "params": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "required": [
+          "method",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
