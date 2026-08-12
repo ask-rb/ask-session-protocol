@@ -12,7 +12,7 @@ module Ask
     #   REQUESTS      — host → client reverse requests (client must respond):
     #                   interaction/requestPermission and
     #                   interaction/requestUserInput, defined for interop
-    #                   with the external Codex/ZCode app-server standard.
+    #                   with the external app-server protocol standard.
     #                   The canonical resolution path is the interaction/*
     #                   and plan/* METHODS against event-visible interactions.
     #
@@ -28,7 +28,7 @@ module Ask
       ].freeze
 
       # Error codes, JSON-RPC 2.0 reserved range plus session/interaction
-      # application codes (matching the Codex/ZCode app-server convention).
+      # application codes (matching the app-server protocol convention).
       ERROR_CODES = {
         parse_error: -32700,
         invalid_request: -32600,
@@ -289,7 +289,7 @@ module Ask
       }.freeze
 
       # Host → client reverse requests (client must respond) — defined for
-      # interop with the external Codex/ZCode app-server standard. The
+      # interop with the external app-server protocol standard. The
       # canonical resolution path is the interaction/* methods.
       REQUESTS = {
         "interaction/requestPermission" => {

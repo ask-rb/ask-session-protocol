@@ -84,7 +84,7 @@ subscriber sees it exactly once.
 Host → client: the `session/event` notification carries canonical event
 envelopes. Reverse requests `interaction/requestPermission` and
 `interaction/requestUserInput` are defined for interop with the external
-Codex/ZCode app-server standard.
+app-server protocol standard.
 
 ## Versioning
 
@@ -116,7 +116,7 @@ fields, wrong types, and out-of-enum values raise `ArgumentError`.
 
 `docs/ask-session-protocol.schema.json` (draft 2020-12) is generated from the
 registries with `rake schema` and committed, so non-Ruby clients (bots, IDEs,
-herdr) can validate against the contract without loading this gem.
+) can validate against the contract without loading this gem.
 
 ## Installation
 

@@ -45,7 +45,7 @@ the keep-a-changelog format.
   `workspace/readState`; params and results validated against the registry.
 - **Interop surface** — `interaction/requestPermission` and
   `interaction/requestUserInput` reverse requests, matching the external
-  Codex/ZCode app-server standard.
+  app-server protocol standard.
 - **Versioning** — `PROTOCOL_VERSION` (`1.0`, semver semantics: additive
   changes bump minor, breaking changes bump major) negotiated in
   `initialize`; `DELIVERY_KINDS` (`live`, `replay`,
