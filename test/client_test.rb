@@ -121,3 +121,26 @@ class ClientTest < Minitest::Test
     end
   end
 end
+
+class ClientNoiseTest < Minitest::Test
+  # A host that writes a stray non-JSON line before answering — the
+  # client must skip it, not treat it as a closed connection.
+  class NoisyHost < ClientTest::FakeHost
+    def run
+      @client_output.puts("socket:    /tmp/whatever.sock") # noise
+      @client_output.flush
+      super
+    end
+  end
+
+  def test_noise_lines_are_skipped
+    host = NoisyHost.new(script: { "ping" => ->(params) { { "status" => "ok" } } })
+    client = Ask::SessionProtocol::Client.new(input: host.client_input, output: host.writer)
+
+    assert_equal({ "status" => "ok" }, client.request("ping"))
+    refute client.closed?, "a stray line must not close the connection"
+  ensure
+    client&.close
+    host&.close
+  end
+end

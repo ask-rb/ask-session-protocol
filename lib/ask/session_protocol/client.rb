@@ -194,15 +194,21 @@ module Ask
           line = line.strip
           next if line.empty?
 
-          msg = JSON.parse(line)
+          begin
+            msg = JSON.parse(line)
+          rescue JSON::ParserError
+            # Non-protocol noise on the stream (a stray log line); ignore
+            # it — only EOF or I/O errors mean the host is gone.
+            next
+          end
           if response?(msg)
             deliver_response(msg)
           else
             @notifications << msg
           end
         end
-      rescue JSON::ParserError, IOError, SystemCallError
-        # Host went away or sent garbage; fall through to close handling.
+      rescue IOError, SystemCallError
+        # Host went away; fall through to close handling.
       ensure
         mark_closed
       end
