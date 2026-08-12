@@ -118,12 +118,14 @@ module Ask
         request("initialize", { client: client })
       end
 
-      def create_session(workspace_path: nil, mode: nil, model: nil)
-        request("session/create", {
+      def create_session(workspace_path: nil, mode: nil, model: nil, system_prompt: nil)
+        params = {
           workspace: { workspacePath: workspace_path },
           mode: mode,
           model: model
-        }.compact)
+        }.compact
+        params[:systemPrompt] = system_prompt if system_prompt
+        request("session/create", params)
       end
 
       def subscribe(session_id, after_seq: 0)
