@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.email = ["kaka@myrrlabs.com"]
 
   spec.summary = "The canonical wire protocol for ask agent sessions"
-  spec.description = "The contract between the ask session host and every client (terminal TUI, web console, bots, IDE). " \
+  spec.description = "The contract between the ask session host and every client (terminal TUI, web console, bots, IDE) — plus the shared Client and Host. " \
                      "Defines the canonical session event vocabulary, the resolvable interaction types (approvals, plan " \
                      "proposals, user input), the client-to-host method surface, protocol versioning, and generated " \
                      "JSON Schema artifacts. No runtime, no transports — just the contract."

@@ -12,3 +12,14 @@ require "ask-session-protocol"
 require "minitest/autorun"
 require "mocha/minitest"
 require "json"
+require "tmpdir"
+
+# The ask-app-server host is only needed for the client integration
+# tests. Under the monorepo Gemfile it resolves via path; in a standalone
+# checkout the tests skip when it is absent.
+begin
+  require "ask-app-server"
+  ASK_APP_SERVER_AVAILABLE = true
+rescue LoadError
+  ASK_APP_SERVER_AVAILABLE = false
+end

@@ -5,6 +5,25 @@ the keep-a-changelog format.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-12
+
+### Added
+
+- **`Client`** — NDJSON protocol client over the host's stdio or a unix
+  socket: request/response correlation by id, notification queue, error
+  handling, and connection-close semantics.
+- **`Host`** — spawns `ask-app-server` as a subprocess (with a unique
+  per-spawn socket by default) or attaches to a running host over its
+  socket.
+
+### Changed
+
+- The client and host moved into this gem from the retired
+  ask-session-client (never published): one place for the session
+  protocol, matching the ask-acp/ask-mcp pattern of protocol gems
+  carrying their implementations. The JSON Schema artifact remains the
+  cross-language contract.
+
 ## [0.1.0] - 2026-08-11
 
 ### Added
