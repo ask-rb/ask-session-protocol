@@ -118,12 +118,13 @@ module Ask
         request("initialize", { client: client })
       end
 
-      def create_session(workspace_path: nil, mode: nil, model: nil, system_prompt: nil)
+      def create_session(workspace_path: nil, mode: nil, model: nil, tools: nil, system_prompt: nil)
         params = {
           workspace: { workspacePath: workspace_path },
           mode: mode,
           model: model
         }.compact
+        params[:tools] = tools if tools
         params[:systemPrompt] = system_prompt if system_prompt
         request("session/create", params)
       end

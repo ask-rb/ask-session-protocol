@@ -70,6 +70,9 @@ class ClientTest < Minitest::Test
     created = @client.create_session(workspace_path: "/tmp", mode: "on_request")
     assert_equal "sess_1", created.dig("session", "sessionId")
 
+    with_tools = @client.create_session(workspace_path: "/tmp", tools: %w[board_tool])
+    assert_equal "sess_1", with_tools.dig("session", "sessionId")
+
     sent = @client.send("sess_1", "Hello")
     assert_equal "steered", sent["status"]
 
