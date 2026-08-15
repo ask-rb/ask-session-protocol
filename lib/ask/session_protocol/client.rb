@@ -92,7 +92,18 @@ module Ask
       # Wait for the next notification (blocking, or with a timeout).
       # Returns a Hash { "method" =>, "params" => }, or the
       # {CONNECTION_CLOSED} sentinel when the host disconnected.
+      #
+      # The sentinel is delivered to every waiter: several watchers may
+      # share one connection (the board watches every task of a project
+      # over a single client), and a single queued sentinel would wake
+      # only one of them — the rest would wait on an empty queue
+      # forever, keeping their runs' leases fresh so recovery never
+      # touches them.
       def wait_notification(timeout: nil)
+        if @closed && @notifications.empty?
+          return CONNECTION_CLOSED
+        end
+
         return @notifications.pop unless timeout
 
         Timeout.timeout(timeout) { @notifications.pop }

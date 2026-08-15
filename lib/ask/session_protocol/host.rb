@@ -35,8 +35,10 @@ module Ask
       # @param socket [Boolean, String, nil] true (default) spawns with a
       #   generated unique socket; a String uses that exact path; false
       #   disables the socket entirely
+      # @param env [Hash{String => String}] extra environment for the host
+      #   process (e.g. ASK_APP_SERVER_PRELOAD for executor tools)
       # @return [SpawnResult]
-      def self.spawn(command: nil, args: [], socket: true)
+      def self.spawn(command: nil, args: [], socket: true, env: {})
         require "open3"
         command ||= begin
           Gem.bin_path("ask-app-server", "ask-app-server")
@@ -48,7 +50,7 @@ module Ask
         spawn_args = args.dup
         spawn_args += ["--socket", socket_path] if socket_path
 
-        stdin, stdout, stderr, wait_thread = Open3.popen3(command, *spawn_args)
+        stdin, stdout, stderr, wait_thread = Open3.popen3(env, command, *spawn_args)
         client = Client.new(input: stdout, output: stdin)
         SpawnResult.new(client: client, stderr: stderr, process: wait_thread, socket_path: socket_path)
       end
