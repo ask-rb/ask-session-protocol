@@ -1,11 +1,11 @@
 PATH
   remote: ../ask-app-server
   specs:
-    ask-app-server (0.4.3)
+    ask-app-server (0.4.8)
       ask-agent (>= 0.40.1)
-      ask-core (>= 0.1)
+      ask-core (>= 0.11.3)
       ask-session-protocol (>= 0.1)
-      ask-state-providers (>= 0.1)
+      ask-state-providers (>= 0.4.6)
       ask-tools (>= 0.6.2)
       ask-tools-shell (>= 0.1)
 
@@ -41,7 +41,8 @@ GEM
       rufus-scheduler (~> 3.9)
     ask-auth (0.3.1)
       base64 (~> 0.2)
-    ask-core (0.11.2)
+    ask-core (0.11.3)
+      base64 (~> 0.2)
     ask-instrumentation (0.2.1)
       activesupport (>= 7.0)
     ask-llm-providers (0.12.0)
@@ -55,8 +56,10 @@ GEM
     ask-schema (0.1.2)
     ask-skills (0.5.1)
       ask-tools (>= 0.1)
-    ask-state-providers (0.4.1)
-      ask-core (>= 0.1)
+    ask-state-providers (0.4.6)
+      ask-core (>= 0.11.3)
+      connection_pool (>= 2.2)
+      pg (>= 1.5)
     ask-tools (0.6.2)
       ask-core (>= 0.9.0)
       ask-schema (>= 0.1.2)
@@ -92,6 +95,8 @@ GEM
     multipart-post (2.4.1)
     net-http (0.9.1)
       uri (>= 0.11.1)
+    pg (1.6.3)
+    pg (1.6.3-arm64-darwin)
     raabro (1.5.0)
     rake (13.4.2)
     ruby2_keywords (0.0.5)
@@ -122,18 +127,18 @@ DEPENDENCIES
 
 CHECKSUMS
   activesupport (8.1.3.1) sha256=85458765f25ea48b9019c46b6bb3fa5683197bf4280d9f06710a6e8d7a831376
-  ask-agent (0.40.2)
-  ask-app-server (0.4.3)
+  ask-agent (0.40.2) sha256=92533261d808f58549342ba32598f39a7b481ea6c91a467aa2f45693dea68697
+  ask-app-server (0.4.8)
   ask-auth (0.3.1) sha256=9389473858bbc900361c3c6554113d99db1f96aef42ae41579f084ee69b1ee95
-  ask-core (0.11.2) sha256=8257539e05c7b50ff87f77b01012f75575c65cc183d1ea69d8dca14f87d6890e
+  ask-core (0.11.3) sha256=f4eb30a82bda2688f74fff072669cfbb21d4b70242cf5ca80470836e31258b60
   ask-instrumentation (0.2.1) sha256=0a8d2e2d6653d1b6f551eda0fbabd068c0a9076939f36fa605cd0a13112cdba1
   ask-llm-providers (0.12.0) sha256=44967e93a8947b628ae66c5731214cafe8ff3775b5eede4f1545729e62fcf3a9
   ask-sandbox-providers (0.1.4) sha256=1d48aeeda0a96558b5b8efd7a7e7035c3437c5dace9f849b33b71d3452124ef8
-  ask-schema (0.1.2)
+  ask-schema (0.1.2) sha256=bbaacafcd41633b7982bdf7c5d4a4492c0e0779194b9d01bfa9788a37200b8d5
   ask-session-protocol (0.2.0)
   ask-skills (0.5.1) sha256=baaaf6a355ce24ec43c272580bb7ef666d980c06def8d1ac04650e1f10f69c71
-  ask-state-providers (0.4.1) sha256=faebc1c9bc2e3dd93f094fb21093a4a66cabf8d312b2284ba612c88d9f814f07
-  ask-tools (0.6.2)
+  ask-state-providers (0.4.6) sha256=8210949367e861193efa2c42ce748e18bb87945012179c92d29e92749876d01f
+  ask-tools (0.6.2) sha256=72a387acff26c7a3734367151ad7cd845fe17c7750afecbdb1674d9baf54ae0c
   ask-tools-shell (0.5.1) sha256=bffc8bad1c4b2cb1abb9976e3c451e51f87bdd3c71e79a69ff3ae5fe95e90635
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bigdecimal (4.1.2) sha256=53d217666027eab4280346fba98e7d5b66baaae1b9c3c1c0ffe89d48188a3fbd
@@ -154,6 +159,8 @@ CHECKSUMS
   mocha (3.1.0) sha256=75f42d69ebfb1f10b32489dff8f8431d37a418120ecdfc07afe3bc183d4e1d56
   multipart-post (2.4.1) sha256=9872d03a8e552020ca096adadbf5e3cb1cd1cdd6acd3c161136b8a5737cdb4a8
   net-http (0.9.1) sha256=25ba0b67c63e89df626ed8fac771d0ad24ad151a858af2cc8e6a716ca4336996
+  pg (1.6.3) sha256=1388d0563e13d2758c1089e35e973a3249e955c659592d10e5b77c468f628a99
+  pg (1.6.3-arm64-darwin) sha256=7240330b572e6355d7c75a7de535edb5dfcbd6295d9c7777df4d9dddfb8c0e5f
   raabro (1.5.0) sha256=3f998a7bc84f9c84df3ab580634d2e0a5bda4f0841168d56035f529c9877440a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   ruby2_keywords (0.0.5) sha256=ffd13740c573b7301cf7a2e61fc857b2a8e3d3aff32545d6f8300d8bae10e3ef
