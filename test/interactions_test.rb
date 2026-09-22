@@ -118,4 +118,26 @@ class InteractionsTest < Minitest::Test
       assert_includes Ask::SessionProtocol::Interactions::KINDS, kind
     end
   end
+
+  def test_symbol_payload_keys_normalize_to_the_wire_form
+    interaction = Ask::SessionProtocol::Interactions.interaction(
+      id: "act_1", kind: "approval", payload: { toolName: "bash", autoApprovable: false }
+    )
+
+    assert_equal({ "toolName" => "bash", "autoApprovable" => false }, interaction.payload)
+    assert interaction.payload.keys.all?(String)
+  end
+
+  def test_symbol_and_string_payload_key_collision_is_rejected
+    assert_raises(ArgumentError) do
+      Ask::SessionProtocol::Interactions.interaction(
+        id: "act_1", kind: "approval", payload: { "toolName" => "bash", toolName: "write" }
+      )
+    end
+  end
+
+  def test_from_h_rejects_non_hash_before_normalizing_keys
+    error = assert_raises(ArgumentError) { Ask::SessionProtocol::Interactions.from_h(nil) }
+    assert_match(/interaction must be a Hash/, error.message)
+  end
 end

@@ -112,6 +112,12 @@ Ask::SessionProtocol::Methods.validate_params!("session/send", { "sessionId" => 
 Unknown payload fields are allowed (forward compatibility); missing required
 fields, wrong types, and out-of-enum values raise `ArgumentError`.
 
+Payloads are string-keyed on the wire. Ruby callers may pass Symbol keys —
+they are normalized to Strings at the boundary, and a Symbol/String
+collision on the same name raises. `Events.filter_snapshot` consumes a
+replayed snapshot (`session/subscribe`, `session/events`): canonical
+entries become Events, host-internal or unknown entries are filtered out.
+
 ## JSON Schema
 
 `docs/ask-session-protocol.schema.json` (draft 2020-12) is generated from the

@@ -5,6 +5,31 @@ the keep-a-changelog format.
 
 ## [Unreleased]
 
+### Changed
+
+- **`turn.failed` payload** — `turnId` is now optional: the host only
+  knows a turn id once `turn.started` has fired, so a run that dies
+  before the turn starts still validates against the registry (matching
+  the host's emitter).
+
+### Fixed
+
+- **Payload key handling** — Symbol payload keys are normalized to the
+  wire's String keys at the boundary (events and interactions), so
+  in-process emitters no longer fail required-field checks or serialize
+  ambiguous duplicate keys. Symbol/String collisions and non-String,
+  non-Symbol keys raise `ArgumentError`.
+- **`from_h` input checks** — `Events.from_h` and `Interactions.from_h`
+  reject non-Hash input with `ArgumentError` before normalizing keys
+  (previously `NoMethodError`).
+
+### Added
+
+- **`Events.filter_snapshot`** — consumes a replayed snapshot
+  (`session/subscribe`'s `snapshot`, `session/events`' `events`):
+  canonical entries rebuild as Events, host-internal or unknown entries
+  are filtered out.
+
 ## [0.2.0] - 2026-08-12
 
 ### Added

@@ -113,4 +113,12 @@ class MethodsTest < Minitest::Test
     assert_includes Ask::SessionProtocol::DELIVERY_KINDS, "replay"
     assert_includes Ask::SessionProtocol::DELIVERY_KINDS, "web-remote-replayable"
   end
+
+  def test_subscribe_snapshot_documents_canonical_only_filtering
+    snapshot = Ask::SessionProtocol::Methods::METHODS.dig("session/subscribe", :result, "snapshot")
+
+    assert_equal :array, snapshot[:type]
+    assert snapshot[:description].start_with?("Canonical event envelopes after afterSeq")
+    assert_match(/host-internal events are filtered out/, snapshot[:description])
+  end
 end

@@ -39,6 +39,13 @@ class SchemaTest < Minitest::Test
     refute @schema["$defs"]["event"]["model.streaming"].key?("x-interaction")
   end
 
+  def test_turn_failed_payload_requires_only_error
+    payload = @schema["$defs"]["event"]["turn.failed"]["properties"]["payload"]
+
+    assert_equal ["error"], payload["required"]
+    assert_includes payload["properties"].keys, "turnId"
+  end
+
   def test_schema_covers_every_interaction_kind
     assert_equal Ask::SessionProtocol::Interactions::PAYLOADS.keys.sort,
                  @schema["$defs"]["interaction"].keys.sort
