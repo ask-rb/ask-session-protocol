@@ -67,7 +67,7 @@ module Ask
           description: "A turn failed; the session remains usable.",
           interaction: false,
           payload: {
-            "turnId" => { type: :string, required: true, description: "The turn identifier." },
+            "turnId" => { type: :string, required: false, description: "The turn identifier, when the failure is attributed to a started turn." },
             "error" => { type: :string, required: true, description: "Human-readable failure reason." }
           }
         },
@@ -232,6 +232,7 @@ module Ask
       # @param payload [Hash] event body; validated against the registry
       # @return [Event]
       def self.event(type:, seq:, payload: {})
+        payload = normalize_payload_keys(payload, "event #{type} payload")
         validate_payload!(type, payload)
         Event.new(type: type, seq: seq, payload: payload)
       end
@@ -241,13 +242,40 @@ module Ask
       # @param hash [Hash] { "type" =>, "seq" =>, "payload" => }
       # @return [Event]
       def self.from_h(hash)
-        hash = hash.transform_keys(&:to_s)
         raise ArgumentError, "event must be a Hash" unless hash.is_a?(Hash)
+
+        hash = hash.transform_keys(&:to_s)
         raise ArgumentError, "event missing type" if hash["type"].nil?
         raise ArgumentError, "event missing seq" if hash["seq"].nil?
 
         payload = hash["payload"] || {}
         event(type: hash["type"], seq: hash["seq"], payload: payload)
+      end
+
+      # Rebuild the events of a replayed snapshot (the `snapshot` result of
+      # session/subscribe, the `events` result of session/events).
+      #
+      # Snapshots carry canonical events only: the host filters its
+      # internal detail out of the log before replaying. Entries that are
+      # not canonical — host-internal rows from an older host, foreign
+      # records, non-Hash junk — are dropped rather than raised, matching
+      # the client rule that unknown types are tolerated within a major
+      # protocol version. Entries whose type IS canonical must be
+      # well-formed; a malformed canonical entry raises.
+      #
+      # @param entries [Array<Event, Hash>] the raw snapshot
+      # @return [Array<Event>] canonical events, in order
+      def self.filter_snapshot(entries)
+        raise ArgumentError, "snapshot must be an Array, got: #{entries.class}" unless entries.is_a?(Array)
+
+        entries.filter_map do |entry|
+          case entry
+          when Event then entry
+          when Hash
+            type = entry[:type] || entry["type"]
+            from_h(entry) if known?(type)
+          end
+        end
       end
 
       # Whether `type` is a canonical event type.
@@ -279,6 +307,7 @@ module Ask
         raise ArgumentError, "unknown session event type: #{type.inspect}" unless spec
         raise ArgumentError, "payload for #{type} must be a Hash" unless payload.is_a?(Hash)
 
+        payload = normalize_payload_keys(payload, "event #{type} payload")
         spec[:payload].each do |field, field_spec|
           value = payload[field]
           if field_spec[:required] && value.nil?
@@ -289,6 +318,32 @@ module Ask
           validate_field!(type, field, field_spec, value)
         end
         true
+      end
+
+      # Normalize a payload's keys to the wire form (String). Ruby callers
+      # build payloads with Symbol keys all the time; JSON would stringify
+      # them on the way out anyway, so the contract accepts both at the
+      # boundary and stores String keys. Keys that cannot round-trip — a
+      # Symbol/String collision on the same name, or a key that is neither
+      # — raise, because serializing those would silently drop or
+      # duplicate data on the wire.
+      #
+      # @api private
+      def self.normalize_payload_keys(payload, label)
+        return payload unless payload.is_a?(Hash)
+        return payload if payload.keys.all?(String)
+
+        payload.each_with_object({}) do |(key, value), out|
+          unless key.is_a?(String) || key.is_a?(Symbol)
+            raise ArgumentError, "#{label} keys must be Strings or Symbols, got #{key.inspect}"
+          end
+
+          name = key.to_s
+          if out.key?(name)
+            raise ArgumentError, "#{label} has duplicate key #{name.inspect} after normalizing Symbols to Strings"
+          end
+          out[name] = value
+        end
       end
 
       # Shared field validator, used by the events, interactions, and

@@ -164,7 +164,7 @@
             "type": "object",
             "properties": {
               "turnId": {
-                "description": "The turn identifier.",
+                "description": "The turn identifier, when the failure is attributed to a started turn.",
                 "type": "string"
               },
               "error": {
@@ -173,7 +173,6 @@
               }
             },
             "required": [
-              "turnId",
               "error"
             ]
           }

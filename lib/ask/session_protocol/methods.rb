@@ -116,7 +116,7 @@ module Ask
           },
           result: {
             "subscription" => { type: :object, required: true, description: "{sessionId, deliveryKind}." },
-            "snapshot" => { type: :array, required: false, description: "Events after afterSeq, when includeSnapshot." }
+            "snapshot" => { type: :array, required: false, description: "Canonical event envelopes after afterSeq (host-internal events are filtered out), when includeSnapshot." }
           }
         },
         "session/events" => {

@@ -92,6 +92,7 @@ module Ask
       # @param payload [Hash] kind-specific body
       # @return [Interaction]
       def self.interaction(id:, kind:, status: "pending", payload: {})
+        payload = Events.normalize_payload_keys(payload, "interaction #{kind} payload")
         validate_payload!(kind, payload)
         Interaction.new(id: id, kind: kind, status: status, payload: payload)
       end
@@ -101,9 +102,9 @@ module Ask
       # @param hash [Hash] { "id" =>, "kind" =>, "status" =>, "payload" => }
       # @return [Interaction]
       def self.from_h(hash)
-        hash = hash.transform_keys(&:to_s)
         raise ArgumentError, "interaction must be a Hash" unless hash.is_a?(Hash)
 
+        hash = hash.transform_keys(&:to_s)
         interaction(
           id: hash["id"],
           kind: hash["kind"],
@@ -123,6 +124,7 @@ module Ask
         raise ArgumentError, "unknown interaction kind: #{kind.inspect}" unless spec
         raise ArgumentError, "payload for #{kind} must be a Hash" unless payload.is_a?(Hash)
 
+        payload = Events.normalize_payload_keys(payload, "interaction #{kind} payload")
         spec.each do |field, field_spec|
           value = payload[field]
           if field_spec[:required] && value.nil?
